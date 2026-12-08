@@ -543,7 +543,9 @@ def check_profile(label: str, home: Path, is_side: bool) -> list[Item]:
         Item(
             id=f"{label}.search",
             title=f"{label} 搜尋 anysearch",
-            ok=str(sb) == "anysearch" and (not eb or str(eb) == "anysearch"),
+            ok=(str(sb) in ("anysearch", "tavily", "ddgs")
+                and (not eb or str(eb) == str(sb))
+                and (str(sb) != "anysearch" or anysearch_mcp_configured(cfg))),
             detail=f"search={sb!r} extract={eb!r}",
             fixable=True,
         )
@@ -2150,14 +2152,22 @@ def patch_config_baseline(home: Path, is_side: bool) -> list[str]:
     if not isinstance(web, dict):
         web = {}
         cfg["web"] = web
-    if web.get("search_backend") != "anysearch":
-        web["search_backend"] = "anysearch"
+    cur_sb = str(web.get("search_backend") or "")
+    if anysearch_mcp_configured(cfg):
+        # 有 MCP 才寫 anysearch；用戶自己選 tavily／ddgs 且沒有 MCP 時不要硬蓋
+        if cur_sb != "anysearch":
+            web["search_backend"] = "anysearch"
+            changed = True
+            notes.append("search_backend → anysearch")
+        if web.get("extract_backend") != "anysearch":
+            web["extract_backend"] = "anysearch"
+            changed = True
+            notes.append("extract_backend → anysearch")
+    elif cur_sb in ("", "none"):
+        web["search_backend"] = "tavily"
+        web["extract_backend"] = "tavily"
         changed = True
-        notes.append("search_backend → anysearch")
-    if web.get("extract_backend") != "anysearch":
-        web["extract_backend"] = "anysearch"
-        changed = True
-        notes.append("extract_backend → anysearch")
+        notes.append("未設定 anysearch MCP，search_backend → tavily")
 
     if is_side:
         skills = cfg.get("skills")
