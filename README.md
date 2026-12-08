@@ -49,7 +49,7 @@ v2.0.1 接續 v2.0.0 的架構整理：Hermes Agent 在 v0.20 到 v0.23 之間�
 
 ## Install
 
-建議鎖定 **Latest release**（目前 `v2.0.1`）。下面網址若是個人帳號路徑，請換成你自己的 fork 或上游轉移後的位址：
+建議鎖定 **Latest release**（目前 `v2.0.1`）。
 
 ```bash
 # 新裝：釘最新發行 tag
@@ -103,9 +103,9 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply \
 
 - [`references/MANUAL_STEPS.md`](references/MANUAL_STEPS.md) — 開箱與部署步驟
 - [`references/TELEGRAM_RICH.md`](references/TELEGRAM_RICH.md) — 表格／rich／streaming 與三層驗證（含寫表格式紅線）
-- [`references/WRITING_ZH.md`](references/WRITING_ZH.md) — 對外中文文案下限
-- [`references/DELIVERY_QA.md`](references/DELIVERY_QA.md) — 檔案交付視覺 QA 與「工具回報 ≠ 事實」驗證
-- [`references/MULTI_AGENT_RULES.md`](references/MULTI_AGENT_RULES.md) — 多 agent 共同規則管理
+- [`references/WRITING_ZH.md`](references/WRITING_ZH.md) — 對外中文文案下限（選配慣例）
+- [`references/DELIVERY_QA.md`](references/DELIVERY_QA.md) — 檔案交付視覺 QA 與「工具回報 ≠ 事實」驗證（選配慣例）
+- [`references/MULTI_AGENT_RULES.md`](references/MULTI_AGENT_RULES.md) — 多 agent 共同規則管理（選配）
 - [`references/NETWORK_SOURCES.md`](references/NETWORK_SOURCES.md) — 依賴來源（隨包 + 網路 only）
 - [`references/API_KEYS_BROWSER.md`](references/API_KEYS_BROWSER.md) — 以既有瀏覽器工作階段配置 API 金鑰
 - [`SKILL.md`](SKILL.md) — 供 Agent 載入的技能規格
@@ -128,7 +128,7 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply \
 - Telegram：**rich 表格開** + **streaming 關**（表格才穩）
 - 表格是否「真的成功」採三層：設定 → API → 目視格子
 - **表格紅線**：表前必空行、格內禁粗體／斜體、單格 ≤ 約 20 字、欄數 ≤ 4、每行以 `|` 開頭
-- 可選台灣 TTS／STT 語音偏好
+- 選配台灣 TTS／STT 語音（加 `--with-voice` 才套用，預設完全不動）
 
 ### Search & models
 
@@ -153,7 +153,7 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply \
 
 ### Writing & rules
 
-- **對外中文文案下限**：中文母語模型撰寫／修改／擴寫；禁寫作術語、中文破折號、AI 排比（`references/WRITING_ZH.md`）
+- **對外中文文案下限（選配）**：建議由中文母語模型撰寫或改寫；禁寫作術語、中文破折號、AI 排比（`references/WRITING_ZH.md`）
 - **金鑰與通道管理**：金鑰單一來源、變數只增不改名、通道禁混用（SKILL 七之二）
 - **Chrome 分頁衛生**：分頁用完必關、任務鎖不關（SKILL 七之三）
 - **多 agent 共同規則**：共同檔單一來源、短核＋索引按需載入、每日蒸餾（`references/MULTI_AGENT_RULES.md`）

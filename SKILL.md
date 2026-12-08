@@ -42,7 +42,7 @@ description: >
 | 技能庫 | 啟用副 profile 時，副的 `skills.external_dirs` → `~/.hermes/skills` |
 | 排程 | 各 profile 獨立 cron |
 | 模型 | 各 profile 共用同一套主模型＋OpenRouter 備援；副 profile 才需要第二隻 Telegram bot |
-| 語音 | 可選：台灣女聲 `zh-TW-HsiaoChenNeural` 或男聲 `zh-TW-YunJheNeural`；未選則不強改 |
+| 語音 | 選配：要台灣語音才加 `--with-voice`（女聲 `zh-TW-HsiaoChenNeural`、男聲 `zh-TW-YunJheNeural`）。不加就完全不動語音設定 |
 | 流暢度 | 不讓模型過度審查；**安全維持 Hermes 預設硬擋**即可，不要加層說教拒絕 |
 | 搜尋 | AnySearch MCP 為主；沒金鑰時退 Tavily 等免金鑰後端 |
 | OpenRouter 模型 | 只從 https://openrouter.ai/apps/hermes-agent 本月用量**前 10**；**必須用瀏覽器／CDP 抓到榜** |
@@ -83,7 +83,7 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes --with-
 **本技能必須能修正，不只檢測。** `apply --yes` 會實際改設定並可重跑（冪等）。  
 **check 未過必須印建議指令**；完整手冊：`references/MANUAL_STEPS.md`。
 
-apply 會自動修：時區／`display.language: zh-hant`／anysearch 後端、SOUL／MEMORY 核心行為、Chrome DevTools MCP 設定、**Telegram rich_messages＋關閉 streaming**、Linux gateway 自啟、Superpowers（**僅網路 git clone**）、holographic 記憶外掛檢查；有 `--with-side` 時才建 `side` 與副 `external_dirs`，副 bot token 與主相同會清空。  
+apply 會自動修：時區／`display.language: zh-hant`／anysearch 後端、SOUL／MEMORY 核心行為、Chrome DevTools MCP 設定、**Telegram rich_messages＋關閉 streaming**、Linux gateway 自啟、Superpowers（**僅網路 git clone**）、holographic 記憶外掛檢查；有 `--with-voice` 才寫台灣語音；有 `--with-side` 時才建 `side` 與副 `external_dirs`，副 bot token 與主相同會清空。  
 **不依賴作者本機任何 skill／路徑**；別人 clone 本倉庫即可在自己機器跑通（憑證自行配置）。  
 
 仍須人手／agent 依指令完成（**禁止只丟網址**）：OpenRouter key＋前 10 模型、Agnes key、AnySearch key、主模型 OAuth、macOS／Windows 電源。指令全文見 `references/MANUAL_STEPS.md` 與 `references/API_KEYS_BROWSER.md`。
@@ -187,7 +187,7 @@ display:
 
 `zh-TW`、`zh-Hant` 也會被上游映射到 `zh-hant`，三個寫法都可以，建議統一寫 `zh-hant`。
 
-語音（可選，使用者選了才寫）：
+語音（選配，只有加 `--with-voice` 才寫）：
 
 ```yaml
 tts:
@@ -412,7 +412,7 @@ apply 會：
 5. **免費生圖**：`agnes-image-generation` + `AGNES_API_KEY`（Agnes AI，氛圍／寫實）
 5b. **Superpowers** 工作方法技能包 + **holographic 強化記憶**
 5c. **前端程式碼生圖**：`frontend-design`、`canvas-design`、`algorithmic-art` + Chrome 截圖（排版／資訊圖）
-6. TTS 預設台灣女聲 `zh-TW-HsiaoChenNeural`（可改男聲）；STT `language: zh`
+6. TTS 預設台灣女聲 `zh-TW-HsiaoChenNeural`（可改男聲）；STT `language: zh`（以上都只在 `--with-voice` 時套用）
 7. **不**預裝客戶個案 skill（如 client-*）（偵測到只報告不刪）
 
 ### 記憶：holographic 是外掛，不是內建
@@ -449,7 +449,7 @@ hermes memory status          # 應顯示 provider holographic
 13. Office／Agnes 技能；Agnes key 有則 OK、無則印取 key 指令  
 14. Telegram `rich_messages: true` 且 **streaming 關閉**（表格穩定）  
 15. 表格紅線文件在位（`TELEGRAM_RICH.md` 含寫表格式紅線章節）  
-16. 對外文案下限在位（`WRITING_ZH.md`；SOUL 已含中文母語模型加寫規則）  
+16. 對外文案下限（選配）在位（`WRITING_ZH.md`；SOUL 已含中文母語模型加寫規則）  
 17. 金鑰單一來源與 Chrome 分頁衛生規則已寫入 SOUL（`SOUL-TW.md` 對應段落，apply 會自動追加）  
 18. 多 agent 環境：`MULTI_AGENT_RULES.md` 在位（單 profile 部署可略）
 
@@ -477,7 +477,7 @@ hermes memory status          # 應顯示 provider holographic
 - `anysearch-power-use`：進階搜尋（可選）  
 - 官方：`hermes model`、`hermes fallback`、`hermes profile`、`hermes mcp`、`hermes plugins`、`hermes memory`  
 - Superpowers 來源：https://github.com/obra/superpowers  
-- 行為規範：`references/WRITING_ZH.md`、`references/MULTI_AGENT_RULES.md`、`references/DELIVERY_QA.md`
+- 行為規範（皆為選配慣例，可整份刪除）：`references/WRITING_ZH.md`、`references/MULTI_AGENT_RULES.md`、`references/DELIVERY_QA.md`
 
 ---
 

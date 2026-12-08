@@ -52,6 +52,19 @@ HERMES_HOME=~/.hermes/profiles/side hermes auth add openai-codex
 
 ---
 
+### 語音是選配
+
+`apply --yes` 不會動語音設定。要台灣語音請加 `--with-voice`：
+
+```bash
+python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes --with-voice
+```
+
+會寫入 `tts.edge.voice=zh-TW-HsiaoChenNeural`（男聲改 `zh-TW-YunJheNeural`）與 `stt.local.language=zh`。
+已經自己設過語音的人不要加這個參數。
+
+---
+
 ## 2. OpenRouter key ＋ Hermes 用量前 10 fallback
 
 ### 2a Key（agent 用已登入 Chrome／CDP）

@@ -29,9 +29,17 @@ DEFAULT_SIZE = "1024x768"
 DEFAULT_OUTDIR = os.path.join(tempfile.gettempdir(), "agnes-output")
 
 
+PLACEHOLDER_KEYS = {"", "your-key", "your_api_key", "sk-xxx", "changeme", "TODO"}
+
+
+def _usable_key(val: str) -> bool:
+    v = (val or "").strip().strip('"').strip("'")
+    return bool(v) and v.lower() not in PLACEHOLDER_KEYS
+
+
 def get_api_key():
     key = os.environ.get("AGNES_API_KEY", "").strip()
-    if key.startswith("sk-"):
+    if _usable_key(key):
         return key
 
     env_paths = []
@@ -46,9 +54,9 @@ def get_api_key():
             continue
         for line in p.read_text(errors="ignore").splitlines():
             if line.startswith("AGNES_API_KEY="):
-                val = line.split("=", 1)[1].strip().strip('"').strip("'")
-                if val.startswith("sk-"):
-                    return val
+                val = line.split("=", 1)[1].strip()
+                if _usable_key(val):
+                    return val.strip('"').strip("'")
     raise RuntimeError("AGNES_API_KEY not found. Add it to the active Hermes profile .env")
 
 

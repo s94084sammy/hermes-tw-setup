@@ -27,7 +27,8 @@
 
 ## 語音
 
-- 可選，不強迫
+- 選配，`apply` 預設不碰語音。要套用加 `--with-voice`（TTS `tts.edge.voice=zh-TW-HsiaoChenNeural`、STT `language: zh`）
+- 理由：多數人用不到台灣語音，硬寫會覆蓋使用者自己的設定
 
 ## 預裝延伸
 

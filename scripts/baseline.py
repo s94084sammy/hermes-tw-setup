@@ -36,6 +36,7 @@ SIDE_HOME = HERMES_HOME / "profiles" / SIDE_NAME
 # 副 profile 是選配。多人或多角色環境常已有自訂 profile，硬性要求 side 會造成衝突。
 # 要建立副 profile 才加 --with-side。
 ENABLE_SIDE = False
+ENABLE_VOICE = False  # 台灣語音改選配；要套用加 --with-voice
 DOCKER_CONTAINER = os.environ.get("HERMES_TW_DOCKER", "").strip()
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 REF = SKILL_ROOT / "references"
@@ -47,7 +48,7 @@ VOICE_CHOICES = {
 
 # 本基線對齊的 Hermes Agent 版本。低於此版本時 check 會標紅。
 HERMES_MIN_VERSION = (0, 23, 0)
-HERMES_TARGET = "v0.23.2 (2026.9.24)"
+HERMES_TARGET = "v0.23.2 (2026.9.24)"  # 括號內是上游 hermes --version 印出的日期字串，非發行日
 # 原生繁中 locale 上線後，agent/display.py 與 hermes_cli/commands.py 不再需要 monkey patch。
 NATIVE_LOCALE = "zh-hant"
 
@@ -819,11 +820,15 @@ def check_preload_and_voice(home: Path, label: str = "default") -> list[Item]:
     items.append(
         Item(
             id=f"{label}.tts.zh_tw",
-            title=f"{label} TTS 台灣語音",
-            ok=tw_voice,
-            detail=f"voice={voice!r}（建議 zh-TW-HsiaoChenNeural 或 YunJheNeural）",
-            fixable=True,
-            level="warn" if not tw_voice else "info",
+            title=f"{label} TTS 台灣語音（選配）",
+            ok=tw_voice or not voice,
+            detail=(
+                f"voice={voice!r}（建議 zh-TW-HsiaoChenNeural 或 YunJheNeural）"
+                if voice
+                else "未設定；要套用台灣語音請加 --with-voice"
+            ),
+            fixable=not (tw_voice or not voice),
+            level="warn" if (voice and not tw_voice) else "info",
         )
     )
     stt = cfg.get("stt") or {}
@@ -840,11 +845,15 @@ def check_preload_and_voice(home: Path, label: str = "default") -> list[Item]:
     items.append(
         Item(
             id=f"{label}.stt.zh",
-            title=f"{label} STT 中文傾向",
-            ok=ok_stt,
-            detail=f"stt.local.language={stt_lang!r}",
-            fixable=True,
-            level="warn" if not ok_stt else "info",
+            title=f"{label} STT 中文傾向（選配）",
+            ok=ok_stt or not stt_lang,
+            detail=(
+                f"stt.local.language={stt_lang!r}"
+                if stt_lang
+                else "未設定；要套用中文語音辨識請加 --with-voice"
+            ),
+            fixable=not (ok_stt or not stt_lang),
+            level="warn" if (stt_lang and not ok_stt) else "info",
         )
     )
     return items
@@ -1062,16 +1071,6 @@ def ensure_agnes_image(home: Path) -> list[str]:
     dst = skills_root / "agnes-image-generation"
     safe_copytree(src, dst)
     notes.append(f"已安裝 agnes-image-generation → {dst}")
-    # rewrite SKILL key hint to the active home only
-    skill_md = dst / "SKILL.md"
-    if skill_md.exists():
-        body = skill_md.read_text(encoding="utf-8", errors="replace")
-        if "台灣 Hermes 基線" not in body:
-            body = body.replace(
-                "API key 已存入 `.env`（`AGNES_API_KEY`）。若需重新取得：https://platform.agnes-ai.com → Google 登入 → Settings → API Keys",
-                "API key 放在該 profile 的 `.env`（`AGNES_API_KEY`）。免費申請：https://platform.agnes-ai.com → Google 登入 → Settings → API Keys（免信用卡）。台灣 Hermes 基線預設生圖走 Agnes。",
-            )
-            skill_md.write_text(body, encoding="utf-8")
     env_path = home / ".env"
     if env_has_key(env_path, "AGNES_API_KEY"):
         notes.append("AGNES_API_KEY 已存在")
@@ -1299,6 +1298,37 @@ def plugin_registered(name: str) -> bool:
     return name.lower() in names
 
 
+def plugins_root() -> Path:
+    """Global plugin directory (not per-profile)."""
+    env = os.environ.get("HERMES_HOME", "").strip()
+    base = Path(env).expanduser() if env else (Path.home() / ".hermes")
+    # profile home 可能是 .../profiles/<name>；plugins 在外層 .hermes/plugins
+    if base.parent.name == "profiles":
+        base = base.parent.parent
+    return base / "plugins"
+
+
+def installed_plugin_version(name: str) -> str:
+    for fn in ("plugin.yaml", "plugin.yml"):
+        f = plugins_root() / name / fn
+        if f.exists():
+            m = re.search(r"^version:\s*[\"']?([0-9][^\"'\s]*)", f.read_text(encoding="utf-8", errors="ignore"), re.M)
+            if m:
+                return m.group(1).strip()
+    return ""
+
+
+def catalog_plugin_version(name: str) -> str:
+    root = Path(__file__).resolve().parent.parent / ".." / "hermes-agent" / "plugin-catalog"
+    for cand in (root, Path.home() / ".hermes" / "hermes-agent" / "plugin-catalog"):
+        f = (cand / f"{name}.yaml").resolve()
+        if f.exists():
+            m = re.search(r"^version:\s*[\"']?([0-9][^\"'\s]*)", f.read_text(encoding="utf-8", errors="ignore"), re.M)
+            if m:
+                return m.group(1).strip()
+    return ""
+
+
 def ensure_catalog_plugin(name: str) -> tuple[bool, str]:
     """Install+enable a catalog plugin. Returns (ok, note)."""
     if plugin_registered(name):
@@ -1349,6 +1379,14 @@ def ensure_memory_boost(home: Path) -> list[str]:
             notes.append("holographic 外掛沒裝成，provider 留空；先跑 hermes plugins install holographic --enable")
     else:
         notes.append(f"memory.provider 已是 {prov!r}，保留不覆蓋")
+        if prov == "holographic":
+            have = installed_plugin_version("holographic")
+            want = catalog_plugin_version("holographic")
+            if have and want and parse_version(have) < parse_version(want):
+                notes.append(
+                    f"holographic 已裝 {have}，catalog 是 {want}；"
+                    "升級：hermes plugins install holographic --enable"
+                )
     # optional plugin config defaults
     plugins = cfg.get("plugins")
     if not isinstance(plugins, dict):
@@ -1677,18 +1715,27 @@ def check_superpowers_and_memory(home: Path, label: str = "default") -> list[Ite
         # 2026-10 之後 holographic 是 catalog 外掛，不再內建
         plugin_ok = plugin_registered("holographic")
     boost_ok = enabled and bool(prov) and plugin_ok
+    ver_note = ""
+    if prov == "holographic":
+        have = installed_plugin_version("holographic")
+        want = catalog_plugin_version("holographic")
+        if have and want and parse_version(have) < parse_version(want):
+            ver_note = f"；已裝 {have}，catalog 是 {want}，建議升級"
+        elif have:
+            ver_note = f"；版本 {have}"
     items.append(
         Item(
             id=f"{label}.memory.boost",
             title=f"{label} 強化記憶（外部 provider）",
-            ok=boost_ok,
+            ok=boost_ok and not ver_note.startswith("；已裝"),
             detail=(
                 f"enabled={enabled} provider={prov!r}"
                 + ("" if plugin_ok else "；holographic 外掛未安裝")
+                + ver_note
                 + "（建議 holographic）"
             ),
             fixable=True,
-            level="warn" if not boost_ok else "info",
+            level="warn" if (not boost_ok or ver_note.startswith("；已裝")) else "info",
         )
     )
     return items
@@ -2025,7 +2072,7 @@ def default_fix_hints() -> dict[str, str]:
             f"本基線對齊 {HERMES_TARGET}；低於 v0.23 沒有原生繁中 locale"
         ),
         "default.memory.boost": (
-            "1) 先安裝並啟用外掛：hermes plugins install holographic --enable\n"
+            "1) 外掛沒裝或版本落後都跑同一道：hermes plugins install holographic --enable\n"
             f"2) 再於 {hh}/config.yaml 設定 memory.provider: holographic 與 memory_enabled: true\n"
             f"   或重新執行：{apply_cmd}\n"
             "3) 驗證：hermes memory status"
@@ -2365,7 +2412,7 @@ def run_apply(yes: bool) -> None:
         print("  ", n)
     print("  ", ensure_soul(HERMES_HOME))
     print("  ", ensure_memory(HERMES_HOME))
-    print("\n[2b] 預裝 skill + 台灣語音（主）")
+    print("\n[2b] 預裝 skill（主）")
     for n in apply_preload_skills(HERMES_HOME):
         print("  ", n)
     print("\n[2c] Office 檔案技能")
@@ -2387,8 +2434,12 @@ def run_apply(yes: bool) -> None:
         print("  ", n)
     for n in ensure_behavior_snippets(HERMES_HOME):
         print("  ", n)
-    for n in apply_voice_tw(HERMES_HOME):
-        print("  ", n)
+    if ENABLE_VOICE:
+        print("\n[2h] 台灣語音（--with-voice）")
+        for n in apply_voice_tw(HERMES_HOME):
+            print("  ", n)
+    else:
+        print("\n[2h] 台灣語音：未指定 --with-voice，跳過")
 
     if ENABLE_SIDE and SIDE_HOME.exists():
         print("\n[3] 副 profile side")
@@ -2396,9 +2447,10 @@ def run_apply(yes: bool) -> None:
             print("  ", n)
         print("  ", ensure_soul(SIDE_HOME))
         print("  ", ensure_memory(SIDE_HOME))
-        print("\n[3b] 台灣語音（副；技能共用主庫）")
-        for n in apply_voice_tw(SIDE_HOME):
-            print("  ", n)
+        if ENABLE_VOICE:
+            print("\n[3b] 台灣語音（副；技能共用主庫）")
+            for n in apply_voice_tw(SIDE_HOME):
+                print("  ", n)
         for n in ensure_memory_boost(SIDE_HOME):
             print("   ", n)
         for n in ensure_telegram_rich(SIDE_HOME):
@@ -2480,6 +2532,11 @@ def main() -> None:
     ap.add_argument("command", choices=["check", "apply"])
     ap.add_argument("--yes", action="store_true", help="apply 時確認執行")
     ap.add_argument(
+        "--with-voice",
+        action="store_true",
+        help="一併套用台灣語音（tts.edge.voice=zh-TW-*、stt 中文）。預設不動語音設定",
+    )
+    ap.add_argument(
         "--with-side",
         action="store_true",
         help="同時建立選配的 side 副 profile（預設不建；已有多個 profile 的機器不必開）",
@@ -2500,7 +2557,7 @@ def main() -> None:
         help="Docker 綁定的主機資料目錄（預設自動查詢容器 /opt/data 掛載來源，查不到才退 ~/.<容器名>）",
     )
     args = ap.parse_args()
-    global HERMES_HOME, SIDE_HOME, DOCKER_CONTAINER, ENABLE_SIDE
+    global HERMES_HOME, SIDE_HOME, DOCKER_CONTAINER, ENABLE_SIDE, ENABLE_VOICE
     DOCKER_CONTAINER = (args.docker or os.environ.get("HERMES_TW_DOCKER", "")).strip()
     if args.hermes_home:
         HERMES_HOME = Path(args.hermes_home).expanduser()
@@ -2522,6 +2579,7 @@ def main() -> None:
             except Exception:
                 HERMES_HOME = Path.home() / f".{DOCKER_CONTAINER}"
     ENABLE_SIDE = bool(args.with_side)
+    ENABLE_VOICE = bool(getattr(args, "with_voice", False))
     SIDE_HOME = HERMES_HOME / "profiles" / SIDE_NAME
     os.environ["HERMES_HOME"] = str(HERMES_HOME)
     if isolated():
