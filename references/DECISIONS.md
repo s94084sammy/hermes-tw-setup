@@ -57,8 +57,8 @@
 - **Telegram streaming 預設關**（`streaming.enabled: false` + `display.platforms.telegram.streaming: false`）
 - **rich_drafts: false** 寫死建議
 - **三層驗證**寫入 TELEGRAM_RICH／SOUL：設定＋API＋目視
-- **bundled/tool-progress-zh**：工具進度標籤繁中（不依賴作者本機；改部署端 display.py）（v2.0.0 起移除）
-- Superpowers 僅 **釘版本的 git clone**（文件不再寫「從作者本機複製」）
+- **bundled/tool-progress-zh**：工具進度標籤繁中（不依賴本機目錄；改部署端 display.py）（v2.0.0 起移除）
+- Superpowers 僅 **釘版本的 git clone**（文件不再寫從本機複製）
 - `tool_progress: none` 視為無效值，apply 改寫成明確 `all`
 - 版本：`v1.2.0`（接在 `v1.1.2` 之後）
 

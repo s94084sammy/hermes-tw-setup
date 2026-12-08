@@ -2,7 +2,7 @@
 
 ## 來源原則
 
-優先：**發行包 bundled** 與 **網路（釘版 git／官方 optional）**。不依賴作者本機 `~/.hermes/skills` 其它目錄。詳見 `NETWORK_SOURCES.md` 與 `PINNED_SOURCES.md`。
+優先：**發行包 bundled** 與 **網路（釘版 git／官方 optional）**。不依賴開發者本機 `~/.hermes/skills` 其它目錄。詳見 `NETWORK_SOURCES.md` 與 `PINNED_SOURCES.md`。
 
 ## 原則
 

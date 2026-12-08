@@ -6,8 +6,8 @@
 [![Release](https://img.shields.io/github/v/release/s94084sammy/hermes-tw-setup?label=release)](https://github.com/s94084sammy/hermes-tw-setup/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**目前最新發行：[`v2.0.1`](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.1)**  
-**對齊 Hermes Agent `v0.23.2`（2026.9.24）**
+**目前最新發行：[`v2.0.3`](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.3)**  
+**對齊 Hermes Agent `v0.23.2`**
 
 ---
 
@@ -25,22 +25,26 @@
 
 ---
 
-## What's new in v2.0.1
+## What's new in v2.0.3
 
-v2.0.1 接續 v2.0.0 的架構整理：Hermes Agent 在 v0.20 到 v0.23 之間，將原先需要自行補齊的三項能力收進核心與外掛目錄，本基線因此移除原始碼補丁，回歸標準設定與外掛安裝。
+這一版把文件寫的跟程式做的對齊，並把幾個假設性的預設值收掉。
 
-- **繁中不再打補丁**：`locales/zh-hant.yaml` 已內建工具進度動詞、slash 指令描述與介面字串，`zh-TW` 會自動對到 `zh-hant`。原本改 `agent/display.py` 與 `hermes_cli/commands.py` 的兩個 bundled 補丁（`tool-progress-zh`、`telegram-commands-zh`）已刪除，改成只設 `display.language: zh-hant`。
-- **holographic 記憶改成 catalog 外掛**：上游把它搬出核心，`plugins/memory/holographic/` 已清空。`apply` 現在會先確認外掛在不在，不在就提示 `hermes plugins install holographic --enable`，不再直接寫 `memory.provider` 留一個裝不到的後端。
-- **AnySearch 改成 MCP**：`plugins/web/anysearch/provider.py` 已不存在，原本的「匿名補丁」整段移除，改成檢查 `mcp_servers.anysearch` 是否設定，並附上沒有金鑰時的替代路徑。
-- **副 profile 改選配**：`side` 不再強制。多人多 profile 的機器本來就有自己的 profile 結構，硬建一隻 `side` 只會多一個沒人用的目錄。要建再加 `--with-side`。
-- **版本閘門**：`check` 會讀實際安裝版本，低於 v0.23 直接標紅並要求 `hermes update`，因為沒有原生繁中 locale。
-- **釘版全面翻新**：`chrome-devtools-mcp@1.15.0`、Superpowers `v7.0.2`、`anthropics/skills` `c82f95bc9d46`。舊版釘在 8 月，落後三個多月。
+- **語音改成選配**：`apply --yes` 不再無條件覆蓋 TTS 設定。要台灣語音加 `--with-voice`；不加則完全不碰 `tts` 與 `stt`，`check` 未設定也不判失敗。
+- **行為準則標為選配**：`WRITING_ZH.md`、`DELIVERY_QA.md`、`MULTI_AGENT_RULES.md` 是撰寫團隊的慣例，改用建議語氣，單人或小團隊可整份刪除。
+- **生圖範例改通用**：原本綁單一品牌的五張版面配方，改寫成閱讀、活動、招募、Hero、社群卡五種通用結構，色票與象徵物留給使用者替換。
+- **外掛版本檢查**：`holographic` 除了確認已註冊，還會比對已安裝版本與 catalog 版本，落後時提示升級。
+- **搜尋後端不再硬寫**：沒有 AnySearch MCP 時，不再把 `search_backend` 硬改成 `anysearch`，改為接受 `tavily` 或 `ddgs`。
+- **金鑰判斷放寬**：Agnes 生圖不再要求金鑰以 `sk-` 開頭，只排除空值與佔位字串。
+
+v2.0.2 修的是可攜性與文件一致性：補上 `.gitignore`、安裝指令全部釘 tag、沒有 AnySearch 時不再硬寫後端、六個失敗項補修復指令。
+
+v2.0.1 是架構清整：Hermes Agent 在 v0.20 到 v0.23 之間把繁中 locale、記憶外掛、搜尋 MCP 收進核心與外掛目錄，本基線因此移除全部原始碼補丁，改回標準設定與外掛安裝。
 
 ---
 
 ## Requirements
 
-- 已安裝 [Hermes Agent](https://github.com/NousResearch/hermes-agent) **v0.23.0 以上**（本基線以 v0.23.2 驗證；低於此版本沒有 `locales/zh-hant.yaml`）
+- 已安裝 [Hermes Agent](https://github.com/NousResearch/hermes-agent) **v0.23.0 以上**（本基線以 v0.23.2 驗證）
 - Python 3，以及 `PyYAML>=6.0.1,<7`
 - 可選：Docker（隔離驗證）、Chrome／Chromium（DevTools／CDP）
 - apply 時需可連 GitHub／Skills Hub（無網路時仍可套用設定與 `bundled/`，但 Hub 與 Superpowers 會略過）
@@ -49,11 +53,11 @@ v2.0.1 接續 v2.0.0 的架構整理：Hermes Agent 在 v0.20 到 v0.23 之間�
 
 ## Install
 
-建議鎖定 **Latest release**（目前 `v2.0.1`）。
+建議鎖定 **Latest release**（目前 `v2.0.3`）。
 
 ```bash
 # 新裝：釘最新發行 tag
-git clone --branch v2.0.1 \
+git clone --branch v2.0.3 \
   https://github.com/s94084sammy/hermes-tw-setup.git \
   ~/.hermes/skills/hermes-tw-setup
 
@@ -67,10 +71,8 @@ pip install --user 'PyYAML>=6.0.1,<7'
 ```bash
 cd ~/.hermes/skills/hermes-tw-setup
 git fetch --tags
-git checkout v2.0.1
+git checkout v2.0.3
 ```
-
-如果要從 v1.x 上來，先跑一次 `check`：舊版留下的 `bundled/tool-progress-zh`、`bundled/telegram-commands-zh` 補丁要從 deployment 端撤掉，否則會與原生 locale 疊在一起。撤法見 `references/MANUAL_STEPS.md` 的「從 v1.x 升級」。
 
 追 main 開發頭也可，但正式部署仍建議用 [Releases](https://github.com/s94084sammy/hermes-tw-setup/releases) 的 **Latest**。
 
@@ -84,6 +86,9 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py check
 
 # 套用基線（冪等；需明確 --yes）
 python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes
+
+# 要台灣語音才加 --with-voice（TTS 女聲／男聲、STT 中文）
+python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes --with-voice
 
 # 要一併建立副助理 profile 才加 --with-side
 python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes --with-side
@@ -154,10 +159,10 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply \
 ### Writing & rules
 
 - **對外中文文案下限（選配）**：建議由中文母語模型撰寫或改寫；禁寫作術語、中文破折號、AI 排比（`references/WRITING_ZH.md`）
-- **金鑰與通道管理**：金鑰單一來源、變數只增不改名、通道禁混用（SKILL 七之二）
-- **Chrome 分頁衛生**：分頁用完必關、任務鎖不關（SKILL 七之三）
-- **多 agent 共同規則**：共同檔單一來源、短核＋索引按需載入、每日蒸餾（`references/MULTI_AGENT_RULES.md`）
-- **驗證原則**：工具回報 ≠ 事實，寄信／發布／寫入後驗證落庫或讀端（`references/DELIVERY_QA.md` 第 5 節）
+- **金鑰與通道管理**：金鑰單一來源、變數只增不改名、通道禁混用（見 `SKILL.md` 金鑰章節）
+- **Chrome 分頁衛生**：分頁用完必關、任務鎖不關（見 `SKILL.md` 分頁章節）
+- **多 agent 共同規則（選配）**：共同檔單一來源、短核＋索引按需載入、定期彙整（`references/MULTI_AGENT_RULES.md`）
+- **驗證原則（選配）**：工具回報不等於事實，寄信、發布、寫入後要驗證落庫或讀端（`references/DELIVERY_QA.md` 第 5 節）
 
 ---
 
@@ -183,15 +188,16 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply \
 
 ## Bundled companion skills
 
-發行包內含 `bundled/`，**不依賴**開發者本機其它 skill 目錄。v2.0.0 起只剩一項：
+發行包內含 `bundled/`，不依賴任何本機其他 skill 目錄。
 
-| 路徑 | 說明 |
-|------|------|
-| `bundled/agnes-image-generation` | Agnes 免費生圖 |
-| Superpowers | apply 時自 GitHub `obra/superpowers` 釘 tag clone（未內嵌以控制體積） |
+| 來源 | 內容 | 取得方式 |
+|------|------|----------|
+| `bundled/agnes-image-generation` | Agnes 免費生圖 | 隨包附帶 |
+| `obra/superpowers` | 工作方法技能包 | apply 時釘 tag clone（不內嵌以控制體積） |
+| `anthropics/skills` | Office 與前端程式碼技能 | 從釘定提交複製 |
+| 上游核心 | 繁中 locale、記憶 provider、搜尋 MCP | 由 Hermes 本體與 plugin catalog 提供 |
 
-Office／frontend 技能從釘版 `anthropics/skills` 複製（不是作者機器、也不是未釘的 Hub）。  
-繁中與記憶都在上游，不再隨包附補丁。
+繁中與記憶都在上游，本基線不再隨包附任何原始碼補丁。
 
 ## Repository layout
 
@@ -199,10 +205,10 @@ Office／frontend 技能從釘版 `anthropics/skills` 複製（不是作者機�
 SKILL.md                      Agent 可載入之技能規格
 scripts/baseline.py           check / apply 實作
 scripts/test_isolation.py     測試目錄套用時，正在用的安裝維持原樣
-bundled/                      隨包附屬技能（不靠作者本機）
+bundled/                      隨包附屬技能（不依賴本機其他目錄）
 references/
   PINNED_SOURCES.md           第三方釘版清單
-  MANUAL_STEPS.md             部署手冊（含 v1.x → v2.0 撤補丁）
+  MANUAL_STEPS.md             部署手冊（開箱、OAuth、金鑰、主機自啟）
   TELEGRAM_RICH.md            表格／rich／streaming／三層驗證＋紅線細節
   WRITING_ZH.md               對外中文文案下限
   DELIVERY_QA.md              檔案交付視覺 QA＋驗證原則
@@ -221,31 +227,19 @@ README.md
 
 ## Changelog
 
-版本由舊到新（`v1.x` 為歷史演進紀錄，公開倉庫自 `v2.0.1` 起建立發行 tag）：
+公開倉庫自 v2.0.1 起建立發行記錄，先前的內部版本不列入。
 
-### v1.0.0 — 2026-08-05
+### [v2.0.3](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.3) — 2026-12-08（**Latest**）
 
-首發：雙 profile、台灣時區／繁中、AnySearch／OpenRouter 方向、預裝與主機常駐基線。
+語音改 `--with-voice` 選配；三份行為準則標為選配；生圖範例改通用；holographic 加版本比對；Agnes 金鑰不再綁 `sk-` 前綴。
 
-### v1.1.1 — 2026-08-06
+### [v2.0.2](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.2) — 2026-12-08
 
-乾淨電腦可 apply：發行包附 `bundled/`（選單繁中、Agnes）；繁中補丁不再寫死絕對路徑。
+第三輪獨立複審的自動修正：新增 `.gitignore`、安裝指令釘 tag、沒有 AnySearch MCP 時不再硬寫後端、失敗項補修復指令。
 
-### v1.1.2 — 2026-08-06
+### [v2.0.1](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.1) — 2026-12-08
 
-網路優先依賴：不依賴作者本機 skill；來源表寫入 `NETWORK_SOURCES.md`。
-
-### v1.2.0 — 2026-08-11
-
-表格穩定（rich 開、streaming 關）、三層驗證、`tool-progress-zh`、網路 only 依賴，以及文件釘 tag 安裝說明。`tool-progress-zh` 已於 v2.0.0 移除。
-
-### v1.3.0 — 2026-08-25
-
-表格紅線細節、視覺 QA 檔位紅線、對外中文文案下限（`WRITING_ZH.md`）、多 agent 共同規則（`MULTI_AGENT_RULES.md`）、金鑰與通道管理、Chrome 分頁衛生、工具回報 ≠ 事實驗證原則。可先在測試目錄套用；預裝來源鎖定版本。
-
-### [v2.0.1](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.1) — 2026-12-08（**Latest**）
-
-對齊 Hermes v0.23.2。移除 `tool-progress-zh` 與 `telegram-commands-zh` 兩個原始碼補丁，改走原生 `zh-hant` locale；holographic 記憶改從 catalog 裝；AnySearch 改 MCP 檢查；`side` 副 profile 改選配；新增版本閘門；釘版翻新（chrome-devtools-mcp 1.15.0、Superpowers v7.0.2、anthropics/skills c82f95bc9d46）。
+對齊 Hermes v0.23.2。移除兩個原始碼補丁改走原生 `zh-hant` locale；holographic 改 catalog 外掛；AnySearch 改 MCP；`side` 改選配；新增版本閘門；釘版翻新。
 
 ---
 

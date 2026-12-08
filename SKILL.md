@@ -56,7 +56,7 @@ description: >
 ### 安裝（公開倉庫）
 
 ```bash
-git clone --branch v2.0.1 https://github.com/s94084sammy/hermes-tw-setup.git \
+git clone --branch v2.0.3 https://github.com/s94084sammy/hermes-tw-setup.git \
   ~/.hermes/skills/hermes-tw-setup
 # 若遇 PEP 668（externally-managed-environment）或位於 venv 內，請改用該環境的 pip 或系統 python3-yaml
 pip install --user 'PyYAML>=6.0.1,<7'
@@ -84,7 +84,7 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes --with-
 **check 未過必須印建議指令**；完整手冊：`references/MANUAL_STEPS.md`。
 
 apply 會自動修：時區／`display.language: zh-hant`／anysearch 後端、SOUL／MEMORY 核心行為、Chrome DevTools MCP 設定、**Telegram rich_messages＋關閉 streaming**、Linux gateway 自啟、Superpowers（**僅網路 git clone**）、holographic 記憶外掛檢查；有 `--with-voice` 才寫台灣語音；有 `--with-side` 時才建 `side` 與副 `external_dirs`，副 bot token 與主相同會清空。  
-**不依賴作者本機任何 skill／路徑**；別人 clone 本倉庫即可在自己機器跑通（憑證自行配置）。  
+**不依賴任何特定機器的 skill 或路徑**；別人 clone 本倉庫即可在自己機器跑通（憑證自行配置）。  
 
 仍須人手／agent 依指令完成（**禁止只丟網址**）：OpenRouter key＋前 10 模型、Agnes key、AnySearch key、主模型 OAuth、macOS／Windows 電源。指令全文見 `references/MANUAL_STEPS.md` 與 `references/API_KEYS_BROWSER.md`。
 
@@ -217,18 +217,6 @@ grep -n "web_search:" ~/.hermes/hermes-agent/locales/zh-hant.yaml
 ```
 
 **不要**再改 `agent/display.py` 或 `hermes_cli/commands.py`。改完上游一更新就會掉，而且會跟原生字串打架。
-
-### 從 v1.x 升級：撤掉舊補丁
-
-v1.x 的 `tool-progress-zh`／`telegram-commands-zh` 是直接改原始碼，升級到 v2.0+ 時要清掉：
-
-```bash
-cd ~/.hermes/hermes-agent
-git status --short          # 若顯示 agent/display.py、hermes_cli/commands.py 被改過
-git checkout -- agent/display.py hermes_cli/commands.py
-rm -rf ~/.hermes/skills/tool-progress-zh ~/.hermes/skills/telegram-commands-zh
-python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes
-```
 
 ### 系統訊息／提醒繁中
 
@@ -492,7 +480,7 @@ hermes memory status          # 應顯示 provider holographic
 - **繁中介面**：`display.language: zh-hant`；上游 locale 已含工具進度與選單，重啟 gateway 即生效。
 - **交付後確認**：主動問使用者是否符合需求，不符就改到對齊。
 - **檔案交付前**：派**獨立 subagent 做純視覺 QA**（逐頁看圖）。**不是**規定檔案要由 subagent 產出。見 `references/DELIVERY_QA.md`。
-- **依賴模型**：隨包 + 網路（GitHub／Hub）。禁止把作者本機路徑當必備來源。見 `references/NETWORK_SOURCES.md`。
+- **依賴模型**：隨包加網路（GitHub／Hub）。不得把任何本機路徑當必備來源。見 `references/NETWORK_SOURCES.md`。
 
 ## 十一、發佈與安全
 

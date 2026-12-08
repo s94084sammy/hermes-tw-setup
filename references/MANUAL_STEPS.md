@@ -247,26 +247,12 @@ display:
 hermes --version
 ls ~/.hermes/hermes-agent/locales/zh-hant.yaml
 
-# 重啟 gateway 後選單與進度氣泡才更新
-systemctl --user list-units --type=service --state=running | grep hermes
-systemctl --user restart hermes-gateway.service
-```
-
-### 從 v1.x 升級要撤掉舊補丁
-
-v1.x 直接改過 `agent/display.py` 與 `hermes_cli/commands.py`，這些要還原，否則會跟原生字串打架：
-
-```bash
-cd ~/.hermes/hermes-agent
-git status --short
-git checkout -- agent/display.py hermes_cli/commands.py
-rm -rf ~/.hermes/skills/tool-progress-zh ~/.hermes/skills/telegram-commands-zh
-python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes
+# 重啟 gateway 後選單與進度氣泡才更新（重啟指令見第 8 節）
 ```
 
 ---
 
-## 8. 主機：自啟、禁休眠、Chrome CDP
+## 8. 主機常駐（依作業系統）
 
 ### Linux
 
@@ -354,6 +340,7 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py check
 | 項目 | 能否腳本代填 | Agent／使用者指令 |
 |------|--------------|-------------------|
 | zh-hant／SOUL／Chrome MCP／Office／Agnes 技能／Superpowers／Telegram rich＋關 streaming | apply 代做 | `baseline.py apply --yes`（要建副 profile 加 `--with-side`） |
+| 台灣 TTS／STT 語音 | 選配，需明示 | `apply --yes --with-voice`；不加則完全不動語音設定 |
 | holographic 強化記憶 | 需先裝外掛 | `hermes plugins install holographic --enable` 後再 `apply --yes` |
 | AnySearch MCP 金鑰與設定 | 否（需金鑰） | 寫入 `mcp_servers.anysearch` 或無金鑰時改 `tavily`／`ddgs` |
 | OpenRouter／Agnes key | 否（要 Google） | 已登入 CDP 瀏覽器自取，見 API_KEYS_BROWSER.md |
