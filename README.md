@@ -233,7 +233,7 @@ README.md
 
 README 全面對齊程式行為：版本號統一、What is new 更新、移除 v1 內部演進紀錄、行為準則標為選配、補上 `--with-voice` 用法。
 
-### [v2.0.3](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.4) — 2026-12-08
+### [v2.0.3](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.3) — 2026-12-08
 
 語音改 `--with-voice` 選配；三份行為準則標為選配；生圖範例改通用；holographic 加版本比對；Agnes 金鑰不再綁 `sk-` 前綴。
 
