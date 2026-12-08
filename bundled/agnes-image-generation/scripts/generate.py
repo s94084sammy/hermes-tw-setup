@@ -106,7 +106,8 @@ def save_result(result, outdir):
     fpath = out / f"agnes_{int(time.time())}.png"
 
     if item.get("url"):
-        urllib.request.urlretrieve(_https_url(item["url"]), str(fpath))
+        with urllib.request.urlopen(_https_url(item["url"]), timeout=120) as resp:
+            fpath.write_bytes(resp.read())
         return str(fpath)
 
     if item.get("b64_json"):

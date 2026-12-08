@@ -41,7 +41,8 @@
 指定 `--hermes-home` 時，設定只寫進那個目錄，正在用的安裝維持原樣。
 
 ```bash
-git clone https://github.com/<你的帳號>/hermes-tw-setup.git /tmp/hts-clean
+# Linux / macOS 範例（Windows 請改用 %TEMP% 或 $env:TEMP）
+git clone --branch v2.0.1 https://github.com/<你的帳號>/hermes-tw-setup.git /tmp/hts-clean
 export HERMES_HOME=/tmp/hermes-tw-clean-home
 mkdir -p "$HERMES_HOME"
 python3 /tmp/hts-clean/scripts/baseline.py apply --hermes-home "$HERMES_HOME" --yes

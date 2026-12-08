@@ -33,7 +33,7 @@
 
 - **Superpowers** 工作方法技能包：預裝到 skills/superpowers
 - **強化記憶**：memory.provider = holographic（本機 SQLite、免 API key）；memory_enabled 開
-- **不做 skill 裁剪**：一般人太難；bundled 全留
+- **不做 skill 裁剪**：保留完整官方 bundled 集合，降低維護與相容成本
 
 ## 定稿與公開
 
@@ -59,7 +59,7 @@
 - **bundled/tool-progress-zh**：工具進度標籤繁中（不依賴作者本機；改部署端 display.py）（v2.0.0 起移除）
 - Superpowers 僅 **釘版本的 git clone**（文件不再寫「從作者本機複製」）
 - `tool_progress: none` 視為無效值，apply 改寫成明確 `all`
-- **Latest tag：`v1.2.0`**（接在 `v1.1.2` 之後）
+- 版本：`v1.2.0`（接在 `v1.1.2` 之後）
 
 ## v1.3.0 —  紅線補齊 + 行為下限
 
@@ -73,17 +73,17 @@
 - 上述為行為規範文件與 SOUL 更新
 - 測試目錄與正式安裝分開：`--hermes-home` 只寫指定目錄
 - 預裝來源鎖定版本（見 `PINNED_SOURCES.md`）
-- **Latest tag：`v1.3.0`**（累積式；舊基線不變）
+- 版本：`v1.3.0`（累積式；舊基線不變）
 
-## v2.0.0 —  對齊 Hermes v0.23.2，清掉會過期的補丁
+## v2.0.0 / v2.0.1 — 對齊 Hermes v0.23.2，移除補丁
 
-上游在 8 月到 12 月之間把三件我們原本自己補的東西收進核心，這版把它們全部交還上游。
+Hermes 上游將原先需自行修補的三項能力納入核心與外掛目錄，本版本改回標準設定與外掛機制：
 
 - **繁中改走原生 locale**：刪 `bundled/tool-progress-zh`、`bundled/telegram-commands-zh`。`locales/zh-hant.yaml` 已含 `display.verbs`、`display.verb_connector`、`slash.*`。部署端只設 `display.language: zh-hant`。
-  理由：改 `display.py`／`commands.py` 的補丁在上游每次改版都可能錨點失效，也很難交給別人維護。
+  理由：改 `display.py`／`commands.py` 的補丁在上游每次改版都可能錨點失效，也很難維護。
 - **holographic 改 catalog 外掛**：`plugins/memory/holographic/` 已空，`apply` 先確認外掛在不在，不在就給 `hermes plugins install holographic --enable`，不再盲寫 provider。
 - **AnySearch 改 MCP**：移除 `patch_anysearch_anonymous()` 整段。改檢查 `mcp_servers.anysearch`，沒金鑰就退 Tavily。
-- **副 profile 改選配**：`SIDE_NAME` 不再硬性檢查，加 `--with-side` 才建。原因：公司與多人機器本來就有多個 profile，硬插一隻 `side` 只會多一個沒人用的目錄，也讓 check 對正式環境誤判。
+- **副 profile 改選配**：`SIDE_NAME` 不再硬性檢查，加 `--with-side` 才建。原因：多人或多角色環境常已有自訂多個 profile，硬插一隻 `side` 會多出閒置目錄，也讓 check 對既有環境誤判。
 - **版本閘門**：新增 `HERMES_MIN_VERSION = (0,23,0)`，`check` 讀 CLI／`install-stamp.json`／git tag，低於就標紅。
-- **釘版翻新**：chrome-devtools-mcp `1.7.0 → 1.15.0`、Superpowers `v4.1.1 → v7.0.2`、anthropics/skills `3b3fad9 → c82f95b`。舊釘版停在 8 月。
-- **原則寫進 README**：能用設定解決就不打補丁。這是 v2.0.0 的分水嶺。
+- **釘版翻新**：chrome-devtools-mcp `1.7.0 → 1.15.0`、Superpowers `v4.1.1 → v7.0.2`、anthropics/skills `3b3fad9 → c82f95b`。
+- **原則寫進 README**：能用設定解決就不打補丁。這是 v2.0 系列的設計分水嶺。

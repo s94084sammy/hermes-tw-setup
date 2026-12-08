@@ -13,13 +13,13 @@ apply 腳本會自動修「能改設定檔／裝 skill」的項目。
 
 
 ```bash
-# 方式 A：從 GitHub 複製到 Hermes 技能目錄
-git clone https://github.com/s94084sammy/hermes-tw-setup.git ~/.hermes/skills/hermes-tw-setup
+# 方式 A：從 GitHub 複製最新發行 tag 到 Hermes 技能目錄
+git clone --branch v2.0.1 https://github.com/s94084sammy/hermes-tw-setup.git ~/.hermes/skills/hermes-tw-setup
 
-# 方式 B：已有目錄則更新
-cd ~/.hermes/skills/hermes-tw-setup && git pull
+# 方式 B：已有目錄則切換到最新 tag
+cd ~/.hermes/skills/hermes-tw-setup && git fetch --tags && git checkout v2.0.1
 
-# 依賴
+# 依賴（若系統觸發 PEP 668 externally-managed-environment 或位於 venv 內，請改用對應 venv 的 pip 或系統 python3-yaml）
 pip install --user 'PyYAML>=6.0.1,<7'
 
 # 檢查／套用
@@ -59,9 +59,10 @@ HERMES_HOME=~/.hermes/profiles/side hermes auth add openai-codex
 1. 啟動已登入 profile 的 Chrome：
 
 ```bash
-# Linux 範例（路徑可改成你的固定 user-data-dir）
+# Linux 範例（路徑可改成你的固定 user-data-dir；僅綁本機回環 127.0.0.1）
 google-chrome \
-  --user-data-dir=$HOME/.config/google-chrome-cdp \
+  --user-data-dir="$HOME/.config/google-chrome-cdp" \
+  --remote-debugging-address=127.0.0.1 \
   --remote-debugging-port=9222 \
   --no-first-run --no-default-browser-check
 ```
@@ -76,13 +77,15 @@ curl -s http://127.0.0.1:9222/json/version | head
    `https://openrouter.ai/settings/keys`  
    Google 登入 → 建立／複製 key。
 
-4. 寫入（**不要**在聊天完整貼 key）：
+4. 寫入 `.env`（**不要**在聊天完整貼 key，也**不要**把明文 key 寫在 `echo ...` 指令裡以免留進 shell 歷史）：
 
 ```bash
-# 主
-echo 'OPENROUTER_API_KEY=你的key' >> ~/.hermes/.env
-# 副（同一 key 即可）
-echo 'OPENROUTER_API_KEY=你的key' >> ~/.hermes/profiles/side/.env
+# 建議以編輯器直接編輯，並限制檔案權限僅本人可讀寫
+chmod 600 ~/.hermes/.env 2>/dev/null || true
+${EDITOR:-nano} ~/.hermes/.env
+# 加入：OPENROUTER_API_KEY=<你的key>
+
+# 若啟用副 profile（--with-side），以相同方式寫入 ~/.hermes/profiles/side/.env
 ```
 
 ### 2b 前 10 模型寫入 fallback
@@ -119,7 +122,10 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py check
 # 已登入 Chrome（同上 CDP）開
 # https://platform.agnes-ai.com → Settings → API Keys
 
-echo 'AGNES_API_KEY=你的key' >> ~/.hermes/.env
+# 以編輯器寫入 ~/.hermes/.env（勿用 echo 留進 shell 歷史），加入：
+# AGNES_API_KEY=<你的key>
+chmod 600 ~/.hermes/.env 2>/dev/null || true
+${EDITOR:-nano} ~/.hermes/.env
 ```
 
 技能：`agnes-image-generation`（apply 會裝）。  
@@ -127,12 +133,12 @@ echo 'AGNES_API_KEY=你的key' >> ~/.hermes/.env
 
 ---
 
-## 4. 雙 Telegram bot
+## 4. Telegram bot（單 profile 只需一隻；啟用 `--with-side` 才需雙 bot）
 
 ```text
 1. Telegram 找 @BotFather
 2. /newbot → 第一隻（主助理）→ 複製 token
-3. 再 /newbot → 第二隻（副助理）→ 複製第二個 token
+3. （僅啟用 --with-side 時）再 /newbot → 第二隻（副助理）→ 複製第二個 token
 4. 兩隻 token 必須不同
 ```
 
@@ -170,18 +176,20 @@ systemctl --user enable --now hermes-gateway
 
 ```bash
 # 必須釘 tag，不要 clone 預設分支頭（提交見 references/PINNED_SOURCES.md）
-git clone --depth 1 --branch v7.0.2 https://github.com/obra/superpowers.git /tmp/superpowers
+SP_TMP="$(mktemp -d)"
+git clone --depth 1 --branch v7.0.2 https://github.com/obra/superpowers.git "$SP_TMP/superpowers"
 # 上游結構若為 skills/ 子目錄：
 mkdir -p ~/.hermes/skills
-if [ -d /tmp/superpowers/skills ]; then
+if [ -d "$SP_TMP/superpowers/skills" ]; then
   rm -rf ~/.hermes/skills/superpowers
-  cp -a /tmp/superpowers/skills ~/.hermes/skills/superpowers
+  cp -R "$SP_TMP/superpowers/skills" ~/.hermes/skills/superpowers
 else
   # 或已是扁平技能包
   rm -rf ~/.hermes/skills/superpowers
   mkdir -p ~/.hermes/skills/superpowers
-  cp -a /tmp/superpowers/* ~/.hermes/skills/superpowers/ 2>/dev/null || true
+  cp -R "$SP_TMP/superpowers/"* ~/.hermes/skills/superpowers/ 2>/dev/null || true
 fi
+rm -rf "$SP_TMP"
 python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes
 ```
 
@@ -191,7 +199,14 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes
 
 ## 6. 強化記憶 holographic
 
-apply 會寫；手動則編輯主副 `config.yaml`：
+Hermes 自 2026-10 起將 holographic 移至 plugin catalog，需先安裝並啟用外掛再設定 provider：
+
+```bash
+hermes plugins install holographic --enable
+hermes memory status
+```
+
+接著跑 `baseline.py apply --yes`（外掛就緒時會自動寫入），或手動編輯 `config.yaml`（有 `--with-side` 時主副皆設）：
 
 ```yaml
 memory:
@@ -250,9 +265,10 @@ loginctl enable-linger "$USER"
 # 禁 suspend／hibernate（需 sudo，先徵求同意）
 sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
 
-# 已登入 Chrome + CDP（固定 user-data-dir）
+# 已登入 Chrome + CDP（固定 user-data-dir，僅綁本機回環 127.0.0.1）
 google-chrome \
-  --user-data-dir=$HOME/.config/google-chrome-cdp \
+  --user-data-dir="$HOME/.config/google-chrome-cdp" \
+  --remote-debugging-address=127.0.0.1 \
   --remote-debugging-port=9222 \
   --no-first-run --no-default-browser-check
 ```
@@ -261,13 +277,15 @@ google-chrome \
 
 ```bash
 # Gateway：用 LaunchAgent 或 Hermes 官方常駐方式（以當版文件為準）
-# 防睡眠（範例：接電源時）
+# 防睡眠（建議在系統設定固定設定，或改由 LaunchAgent 常駐執行 caffeinate -s；
+# 單純在終端機執行 caffeinate -s & 會在終端機關閉後結束）
+# 系統設定 → 電池／電源轉接器 → 防止自動進入睡眠
 caffeinate -s &
-# 或：系統設定 → 電池／電源轉接器 → 防止自動進入睡眠
 
-# Chrome CDP
+# Chrome CDP（僅綁本機回環）
 /Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome \
   --user-data-dir="$HOME/Library/Application Support/Google/Chrome-CDP" \
+  --remote-debugging-address=127.0.0.1 \
   --remote-debugging-port=9222 \
   --no-first-run --no-default-browser-check
 ```
@@ -276,14 +294,20 @@ caffeinate -s &
 
 ```text
 # 工作排程器：登入時啟動 hermes gateway（或官方 Windows 服務方式）
-# 電源：
+# 電源（系統管理員身分）：
 powercfg /change standby-timeout-ac 0
 powercfg /change standby-timeout-dc 0
 powercfg /hibernate off
 
-# Chrome CDP（路徑依安裝調整）
-chrome.exe --user-data-dir="%USERPROFILE%\chrome-cdp" --remote-debugging-port=9222
+# Chrome CDP（路徑依安裝調整，僅綁本機回環）
+chrome.exe --user-data-dir="%USERPROFILE%\chrome-cdp" --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222
 ```
+
+### WSL（Windows Subsystem for Linux）
+
+- **電源與休眠**：由 Windows 主機控制，請直接依上方 Windows 段落以 `powercfg` 設定，不要在 WSL 內執行 `systemctl mask`。
+- **常駐自啟**：若 WSL 未啟用 systemd，請改由 Windows 工作排程器在登入時啟動，或先於 `/etc/wsl.conf` 開啟 `systemd=true`。
+- **Chrome CDP**：若 Chrome 跑在 Windows 主機而 Hermes 跑在 WSL 內，需確認 WSL 可達該 CDP 位址（例如開啟 WSL mirrored networking 模式或對應位址）。
 
 ### Chrome DevTools MCP
 
@@ -295,10 +319,10 @@ chrome.exe --user-data-dir="%USERPROFILE%\chrome-cdp" --remote-debugging-port=92
 ## 9. 可選：SearXNG
 
 ```bash
-# 使用者同意後
-docker run -d --name searxng -p 8080:8080 searxng/searxng
-# .env
-echo 'SEARXNG_URL=http://127.0.0.1:8080' >> ~/.hermes/.env
+# 使用者同意後（僅綁定本機 127.0.0.1，避免對外暴露）
+docker run -d --name searxng -p 127.0.0.1:8080:8080 searxng/searxng
+# 在 ~/.hermes/.env 加入：
+# SEARXNG_URL=http://127.0.0.1:8080
 ```
 
 ---
@@ -316,10 +340,12 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py check
 
 | 項目 | 能否腳本代填 | Agent／使用者指令 |
 |------|--------------|-------------------|
-| side／zh-TW／anysearch／SOUL／MCP／Office／Superpowers／holographic | apply 代做 | `baseline.py apply --yes` |
+| zh-hant／SOUL／Chrome MCP／Office／Agnes 技能／Superpowers／Telegram rich＋關 streaming | apply 代做 | `baseline.py apply --yes`（要建副 profile 加 `--with-side`） |
+| holographic 強化記憶 | 需先裝外掛 | `hermes plugins install holographic --enable` 後再 `apply --yes` |
+| AnySearch MCP 金鑰與設定 | 否（需金鑰） | 寫入 `mcp_servers.anysearch` 或無金鑰時改 `tavily`／`ddgs` |
 | OpenRouter／Agnes key | 否（要 Google） | 已登入 CDP 瀏覽器自取，見 API_KEYS_BROWSER.md |
 | OpenRouter 前 10 fallback | 否（要當日榜） | 開 hermes-agent 頁抓榜後寫 config |
-| Telegram 雙 bot | 否 | BotFather + 寫 .env |
+| Telegram bot（啟用 side 時兩隻） | 否 | BotFather + 寫 .env |
 | 主模型 OAuth | 否 | `hermes model` / `hermes auth add …` |
 | 禁休眠／自啟 | 半自動 | 本檔 §8；改電源前先問使用者 |
 
@@ -342,7 +368,7 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes
 # streaming:
 #   enabled: false
 # display:
-#   language: zh-TW
+#   language: zh-hant
 #   platforms:
 #     telegram:
 #       streaming: false
@@ -359,16 +385,16 @@ systemctl --user restart hermes-gateway
 3. 表缺 `|---|` 分隔列 → 不進 rich  
 4. **表前沒空一行** → 整表變直線  
 5. 排程／standalone 路徑可能沒 rich，對話有  
-6. 過長 fallback；舊 ptb 無 sendRichMessage  
+6. 過長 fallback；舊版 `python-telegram-bot`（PTB）無 `sendRichMessage`  
 7. 勿開 `rich_drafts`（Desktop 疊影）  
-8. 主副 profile 都要同一套  
+8. 有啟用副 profile 時主副都要同一套  
 9. 表格成功須 **目視格子**（設定＋API 不夠）  
 
 工具進度氣泡繁中（原生）：
 
 ```bash
 # display.language: zh-hant，重啟 gateway 即生效
-# 不要再跑 bundled 的 apply_patch.py，v2.0.0 已移除
+# 不要再跑 bundled 的 apply_patch.py，v2.0 起已移除
 ```
 
 驗證：對 bot 送一張合法 pipe table，應見格子表不是 bullet；跑工具時氣泡應為「執行程式／搜尋檔案…」。

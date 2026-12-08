@@ -27,7 +27,7 @@
 
 ## What's new in v2.0.1
 
-v2.0.1 接續 v2.0.0 的架構清整。主因是 Hermes Agent 在 v0.20 到 v0.23 之間，把三件原本要自己補的東西收進核心。v2.0.1 另外做了對外公開前的隱私清整。
+v2.0.1 接續 v2.0.0 的架構整理：Hermes Agent 在 v0.20 到 v0.23 之間，將原先需要自行補齊的三項能力收進核心與外掛目錄，本基線因此移除原始碼補丁，回歸標準設定與外掛安裝。
 
 - **繁中不再打補丁**：`locales/zh-hant.yaml` 已內建工具進度動詞、slash 指令描述與介面字串，`zh-TW` 會自動對到 `zh-hant`。原本改 `agent/display.py` 與 `hermes_cli/commands.py` 的兩個 bundled 補丁（`tool-progress-zh`、`telegram-commands-zh`）已刪除，改成只設 `display.language: zh-hant`。
 - **holographic 記憶改成 catalog 外掛**：上游把它搬出核心，`plugins/memory/holographic/` 已清空。`apply` 現在會先確認外掛在不在，不在就提示 `hermes plugins install holographic --enable`，不再直接寫 `memory.provider` 留一個裝不到的後端。
@@ -57,6 +57,8 @@ git clone --branch v2.0.1 \
   https://github.com/s94084sammy/hermes-tw-setup.git \
   ~/.hermes/skills/hermes-tw-setup
 
+# 若系統觸發 PEP 668（externally-managed-environment）或位於虛擬環境內，
+# 請改用對應 venv 的 pip（例如 Hermes 內建 venv）或系統套件（如 python3-yaml）
 pip install --user 'PyYAML>=6.0.1,<7'
 ```
 
@@ -92,6 +94,7 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes --with-
 想先試裝、不動正在用的環境（可選）：
 
 ```bash
+# Linux / macOS 範例（Windows 請改用 %TEMP%\hermes-tw-test）
 python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply \
   --hermes-home /tmp/hermes-tw-test --yes
 ```
@@ -115,7 +118,7 @@ python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply \
 
 - **單 profile 為預設**；需要主副分工再加 `--with-side`
 - 若啟用副 profile：技能庫共用（`skills.external_dirs`）、**排程各自獨立**、訊息通道分離
-- 已有多個 profile 的機器（例如部門代理各一隻）不建 `side`，各自套同一組設定即可
+- 已有多個 profile 的機器（例如依工作角色各自獨立的 profile）不建 `side`，各自套同一組設定即可
 
 ### Locale & interface
 
@@ -218,25 +221,25 @@ README.md
 
 ## Changelog
 
-版本由舊到新：
+版本由舊到新（`v1.x` 為歷史演進紀錄，公開倉庫自 `v2.0.1` 起建立發行 tag）：
 
-### [v1.0.0](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v1.0.0) — 2026-08-05
+### v1.0.0 — 2026-08-05
 
 首發：雙 profile、台灣時區／繁中、AnySearch／OpenRouter 方向、預裝與主機常駐基線。
 
-### [v1.1.1](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v1.1.1) — 2026-08-06
+### v1.1.1 — 2026-08-06
 
 乾淨電腦可 apply：發行包附 `bundled/`（選單繁中、Agnes）；繁中補丁不再寫死絕對路徑。
 
-### [v1.1.2](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v1.1.2) — 2026-08-06
+### v1.1.2 — 2026-08-06
 
 網路優先依賴：不依賴作者本機 skill；來源表寫入 `NETWORK_SOURCES.md`。
 
-### [v1.2.0](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v1.2.0) — 2026-08-11
+### v1.2.0 — 2026-08-11
 
 表格穩定（rich 開、streaming 關）、三層驗證、`tool-progress-zh`、網路 only 依賴，以及文件釘 tag 安裝說明。`tool-progress-zh` 已於 v2.0.0 移除。
 
-### [v1.3.0](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v1.3.0) — 2026-08-25
+### v1.3.0 — 2026-08-25
 
 表格紅線細節、視覺 QA 檔位紅線、對外中文文案下限（`WRITING_ZH.md`）、多 agent 共同規則（`MULTI_AGENT_RULES.md`）、金鑰與通道管理、Chrome 分頁衛生、工具回報 ≠ 事實驗證原則。可先在測試目錄套用；預裝來源鎖定版本。
 

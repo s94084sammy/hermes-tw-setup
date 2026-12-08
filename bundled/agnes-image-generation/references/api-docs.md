@@ -14,7 +14,7 @@
 | 模型 | 說明 |
 |------|------|
 | `agnes-image-2.1-flash` | 最新，高資訊密度圖像優化 |
-| `agnes-image-2.0` | 穩定版，Elo 1178（AA 排行榜） |
+| `agnes-image-2.0` | 穩定版，Elo 1178（Artificial Analysis 排行榜） |
 
 ## 請求參數
 

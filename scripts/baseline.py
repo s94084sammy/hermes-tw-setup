@@ -33,7 +33,7 @@ except ImportError:
 HERMES_HOME = Path(os.environ.get("HERMES_HOME", Path.home() / ".hermes")).expanduser()
 SIDE_NAME = "side"
 SIDE_HOME = HERMES_HOME / "profiles" / SIDE_NAME
-# 副 profile 是選配。公司與多人環境常有多個 profile，硬性要求 side 會把人擋在外面。
+# 副 profile 是選配。多人或多角色環境常已有自訂 profile，硬性要求 side 會造成衝突。
 # 要建立副 profile 才加 --with-side。
 ENABLE_SIDE = False
 DOCKER_CONTAINER = os.environ.get("HERMES_TW_DOCKER", "").strip()
@@ -285,6 +285,21 @@ def detect_os() -> str:
     return "linux"
 
 
+def is_wsl() -> bool:
+    if detect_os() != "linux":
+        return False
+    try:
+        rel = platform.release().lower()
+        if "microsoft" in rel or "wsl" in rel:
+            return True
+        proc_ver = Path("/proc/version")
+        if proc_ver.is_file() and "microsoft" in proc_ver.read_text(encoding="utf-8", errors="ignore").lower():
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def cdp_up(port: int = 9222) -> bool:
     try:
         urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=1.5)
@@ -435,7 +450,24 @@ def memory_has_snippet(path: Path) -> bool:
 
 
 def check_linux_sleep() -> Item:
-    # best-effort: logind or systemd targets
+    if is_wsl():
+        return Item(
+            id="host.sleep",
+            title="禁休眠（WSL 請於 Windows 主機確認）",
+            ok=False,
+            detail="偵測到 WSL：電源休眠由 Windows 主機控制，請在 Windows 以 powercfg 關閉待機與休眠",
+            fixable=False,
+            level="warn",
+        )
+    if not shutil.which("systemctl"):
+        return Item(
+            id="host.sleep",
+            title="禁休眠（Linux 檢查）",
+            ok=False,
+            detail="找不到 systemctl（無 systemd 環境），請手動確認系統不會自動 suspend／hibernate",
+            fixable=False,
+            level="warn",
+        )
     detail_parts = []
     ok = True
     for unit in ("sleep.target", "suspend.target", "hibernate.target"):
@@ -448,17 +480,18 @@ def check_linux_sleep() -> Item:
             )
             state = (r.stdout or r.stderr or "").strip()
             detail_parts.append(f"{unit}={state or 'unknown'}")
-            # static / masked / disabled are OK for "no sleep"
-            if state in ("enabled", "alias"):
+            # systemd 預設 sleep/suspend target 為 static（仍可被觸發休眠），須 masked／disabled 才算禁止
+            if state not in ("masked", "masked-runtime", "disabled"):
                 ok = False
-        except Exception as e:
+        except Exception:
             detail_parts.append(f"{unit}=err")
+            ok = False
     return Item(
         id="host.sleep",
         title="禁休眠（Linux 檢查）",
         ok=ok,
-        detail="; ".join(detail_parts) + "（可關螢幕；系統不應自動 suspend）",
-        fixable=True,
+        detail="; ".join(detail_parts) + "（須 masked 才真正禁止自動 suspend；可關螢幕）",
+        fixable=False,
         level="warn" if not ok else "info",
     )
 
@@ -1182,7 +1215,7 @@ def ensure_superpowers(home: Path) -> list[str]:
         notes.append("使用套件 bundled/superpowers")
 
     if not src:
-        tmp = Path(f"/tmp/hermes-tw-superpowers-{SUPERPOWERS_REF[:12]}")
+        tmp = Path(tempfile.gettempdir()) / f"hermes-tw-superpowers-{SUPERPOWERS_REF[:12]}"
         try:
             r = git_clone_pinned(
                 SUPERPOWERS_REPO,
@@ -1235,7 +1268,6 @@ def plugin_registered(name: str) -> bool:
     if DOCKER_CONTAINER:
         try:
             r = docker_exec(["hermes", "plugins", "list"], timeout=30)
-            text = (r.stdout or "") + (r.stderr or "")
         except Exception:
             return False
     else:
@@ -1247,16 +1279,21 @@ def plugin_registered(name: str) -> bool:
                 timeout=60,
                 env=bind_env(),
             )
-            text = (r.stdout or "") + (r.stderr or "")
         except Exception:
             return False
+    if r.returncode != 0:
+        return False
+    text = r.stdout or ""
     names = set()
     for line in text.splitlines():
-        if "│" not in line:
-            continue
-        cells = [c.strip() for c in line.split("│") if c.strip()]
-        if cells:
-            names.add(cells[0].lower())
+        if "│" in line:
+            cells = [c.strip() for c in line.split("│") if c.strip()]
+            if cells:
+                names.add(cells[0].lower())
+        elif "|" in line:
+            cells = [c.strip() for c in line.split("|") if c.strip()]
+            if cells:
+                names.add(cells[0].lower())
     return name.lower() in names
 
 
@@ -1489,7 +1526,8 @@ def check_native_i18n() -> list[Item]:
     """繁中靠上游 locale（v0.23+），不再改 display.py／commands.py。"""
     ver = hermes_version()
     has_locale = native_locale_available()
-    ok_ver = bool(ver) and ver >= HERMES_MIN_VERSION
+    # 排除早期 CalVer（如 2026.9.24，早於 SemVer v0.23.0）被誤判為高於 v0.23.0
+    ok_ver = bool(ver) and ver[0] < 2000 and ver >= HERMES_MIN_VERSION
     return [
         Item(
             id="hermes.version",
@@ -1499,7 +1537,7 @@ def check_native_i18n() -> list[Item]:
                 f"目前={'.'.join(map(str, ver))}" if ver else "讀不到版本"
             )
             + f"；本基線對齊 {HERMES_TARGET}",
-            fixable=True,
+            fixable=False,
         ),
         Item(
             id="host.native_i18n",
@@ -1510,7 +1548,7 @@ def check_native_i18n() -> list[Item]:
                 if has_locale
                 else "找不到 locales/zh-hant.yaml；請 hermes update 到最新版"
             ),
-            fixable=True,
+            fixable=False,
         ),
     ]
 
@@ -1539,9 +1577,9 @@ def check_behavioral_docs() -> list[Item]:
                 title=title,
                 ok=ok,
                 detail=detail,
-                fixable=True,
+                fixable=False,
                 level="warn",
-                fix_hint=f"升級技能目錄：cd {SKILL_ROOT} && git fetch --tags && git checkout $(git describe --tags --abbrev=0 origin/main 2>/dev/null || echo main)",
+                fix_hint=f'升級技能目錄：cd "{SKILL_ROOT}" && git fetch --tags && git checkout <最新發行 tag>',
             )
         )
     return items
@@ -1580,6 +1618,9 @@ def ensure_behavior_snippets(home: Path) -> list[str]:
     full = (REF / "SOUL-TW.md").read_text(encoding="utf-8")
     soul_text = soul.read_text(encoding="utf-8", errors="replace") if soul.exists() else ""
     for title, needle in [
+        ("## 對外中文文案", "對外中文文案"),
+        ("## 金鑰與通道管理", "金鑰單一來源"),
+        ("## Chrome 分頁衛生", "分頁用完必關"),
         ("## Telegram 富訊息（表格優先）", "Telegram 富訊息"),
         ("## 交付確認（與使用者對齊）", "交付確認"),
         ("## 檔案交付前：subagent 純視覺 QA", "純視覺 QA"),
@@ -1896,39 +1937,56 @@ def run_check() -> Report:
     return r
 
 
+def script_invoke_cmd(action: str = "apply --yes") -> str:
+    py = "python" if detect_os() == "windows" else "python3"
+    base = f'{py} "{Path(__file__).resolve()}" {action}'
+    if isolated() and not DOCKER_CONTAINER:
+        base += f' --hermes-home "{HERMES_HOME}"'
+    return base
+
+
 def default_fix_hints() -> dict[str, str]:
     """未過項目的預設指令（可被 Item.fix_hint 覆蓋）。"""
     hh = str(HERMES_HOME)
     side = str(SIDE_HOME)
+    apply_cmd = script_invoke_cmd("apply --yes")
+    env_target = f"{hh}/.env 與 {side}/.env" if ENABLE_SIDE else f"{hh}/.env"
+    cfg_scope = "主副 config.yaml" if ENABLE_SIDE else f"{hh}/config.yaml"
+    fb_sync = "  （再對 side 同步同一組）" if ENABLE_SIDE else ""
+    gw_hint = (
+        "Linux：systemctl --user enable --now hermes-gateway\n"
+        "      loginctl enable-linger \"$USER\"\n"
+        "macOS／Windows／WSL：見 references/MANUAL_STEPS.md §8"
+    )
     return {
         "default.openrouter_fallback": (
             "1) 用已登入 Chrome（CDP）開 https://openrouter.ai/settings/keys 建立／複製 key\n"
-            f"2) 寫入 {hh}/.env 與 {side}/.env：OPENROUTER_API_KEY=...\n"
+            f"2) 用編輯器寫入 {env_target}：OPENROUTER_API_KEY=...（勿在 shell 指令貼金鑰）\n"
             "3) 瀏覽器開 https://openrouter.ai/apps/hermes-agent 抓 Top models 前 10\n"
-            "4) 主副 config.yaml 寫入 fallback_providers（只准前 10 內 model id）\n"
-            "   或：hermes fallback add  （再對 side 同步同一組）\n"
+            f"4) {cfg_scope} 寫入 fallback_providers（只准前 10 內 model id）\n"
+            f"   或：hermes fallback add{fb_sync}\n"
             "詳見 references/API_KEYS_BROWSER.md 與 references/MANUAL_STEPS.md"
         ),
         "side.openrouter_fallback": (
             f"與主 profile 同一組 OPENROUTER_API_KEY + fallback_providers；寫入 {side}/.env 與 config.yaml\n"
-            "詳見 references/MANUAL_STEPS.md §模型與 OpenRouter"
+            "詳見 references/MANUAL_STEPS.md §2"
         ),
         "default.env.agnes_key": (
             "1) 已登入 Chrome（CDP）開 https://platform.agnes-ai.com → Settings → API Keys\n"
-            f"2) 寫入 {hh}/.env：AGNES_API_KEY=...\n"
+            f"2) 用編輯器寫入 {hh}/.env：AGNES_API_KEY=...（勿在 shell 指令貼金鑰）\n"
             "詳見 references/API_KEYS_BROWSER.md"
         ),
         "side.telegram_token": (
             "Telegram @BotFather → /newbot 再做一隻（第二個 token）\n"
-            f"寫入 {side}/.env：TELEGRAM_BOT_TOKEN=...\n"
+            f"用編輯器寫入 {side}/.env：TELEGRAM_BOT_TOKEN=...\n"
             "禁止與主 bot 共用 token\n"
-            "詳見 references/MANUAL_STEPS.md §雙 Telegram bot"
+            "詳見 references/MANUAL_STEPS.md §4"
         ),
         "default.telegram_token": (
             "Telegram @BotFather → /newbot\n"
-            f"寫入 {hh}/.env：TELEGRAM_BOT_TOKEN=...\n"
+            f"用編輯器寫入 {hh}/.env：TELEGRAM_BOT_TOKEN=...\n"
             "並設定 TELEGRAM_ALLOWED_USERS（你的 Telegram 數字 ID）\n"
-            "詳見 references/MANUAL_STEPS.md §雙 Telegram bot"
+            "詳見 references/MANUAL_STEPS.md §4"
         ),
         "telegram.distinct": (
             "主副必須不同 token。副 token 在 @BotFather 再 /newbot 一隻\n"
@@ -1937,52 +1995,60 @@ def default_fix_hints() -> dict[str, str]:
         "default.skills.superpowers": (
             f"需要網路：apply 會 git clone {SUPERPOWERS_REPO} --branch {SUPERPOWERS_TAG}（釘 {SUPERPOWERS_REF}）\n"
             "手動請用同一 tag／同一提交，不要 clone 預設分支頭\n"
-            f"  或：python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes\n"
+            f"  或：{apply_cmd}\n"
             "不依賴作者本機 skill 目錄"
         ),
         "default.telegram.streaming_off": (
             f"在 {hh}/config.yaml 設定：\n"
             "  streaming.enabled: false\n"
             "  display.platforms.telegram.streaming: false\n"
-            "或：python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes\n"
+            f"或：{apply_cmd}\n"
             "然後重啟 gateway（表格才不會被 progressive 拆成 bullet）"
         ),
         "side.telegram.streaming_off": (
             f"在 {side}/config.yaml 同樣關閉 streaming（與主一致）\n"
-            "或重新 apply --yes 後重啟副 gateway"
+            "或重新 apply --yes --with-side 後重啟副 gateway"
         ),
         "host.native_i18n": (
             "hermes update 到 v0.23 以上，確認 locales/zh-hant.yaml 存在\n"
             "再設 display.language: zh-hant，重啟 gateway\n"
             "不要再套 display.py／commands.py 補丁，上游已原生支援繁中"
         ),
+        "telegram.commands_zh": (
+            "hermes update 到 v0.23 以上，確認 locales/zh-hant.yaml 存在\n"
+            "再設 display.language: zh-hant 並重啟 gateway"
+        ),
         "hermes.version": (
             "hermes update\n"
             f"本基線對齊 {HERMES_TARGET}；低於 v0.23 沒有原生繁中 locale"
         ),
-
         "default.memory.boost": (
-            f"在 {hh}/config.yaml 設定 memory.provider: holographic 與 memory_enabled: true\n"
-            "或重新 apply：python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes"
+            "1) 先安裝並啟用外掛：hermes plugins install holographic --enable\n"
+            f"2) 再於 {hh}/config.yaml 設定 memory.provider: holographic 與 memory_enabled: true\n"
+            f"   或重新執行：{apply_cmd}\n"
+            "3) 驗證：hermes memory status"
         ),
         "side.memory.boost": (
-            f"在 {side}/config.yaml 設定 memory.provider: holographic\n"
-            "或重新 apply"
+            "1) 確認已安裝外掛：hermes plugins install holographic --enable\n"
+            f"2) 再於 {side}/config.yaml 設定 memory.provider: holographic\n"
+            "   或重新執行 apply --yes --with-side"
         ),
-        "host.gateway_autostart": (
-            "Linux：systemctl --user enable --now hermes-gateway\n"
-            "      loginctl enable-linger $USER\n"
-            "macOS／Windows：見 references/MANUAL_STEPS.md §主機自啟與禁休眠"
+        "search.anysearch_mcp": (
+            f"有 AnySearch 金鑰時，於 {hh}/config.yaml 加入 mcp_servers.anysearch（url: https://api.anysearch.com/mcp）\n"
+            "無金鑰時，將 web.search_backend 改用 tavily 或 ddgs（詳見 SKILL.md §四）"
         ),
-        "host.no_sleep": (
-            "Linux：sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target\n"
-            "macOS：caffeinate / 系統設定→電池→防止自動睡眠\n"
-            "Windows：powercfg /change standby-timeout-ac 0\n"
-            "詳見 references/MANUAL_STEPS.md"
+        "browser.cdp": (
+            "以獨立 user-data-dir 啟動 Chrome 並僅綁本機回環：\n"
+            "  google-chrome --user-data-dir=\"$HOME/.config/google-chrome-cdp\" --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222\n"
+            "詳見 references/API_KEYS_BROWSER.md 與 references/MANUAL_STEPS.md §8"
         ),
-        "model.oauth": (
-            "擇一：hermes model   或  hermes auth add openai-codex  /  hermes auth add xai-oauth\n"
-            "副 profile：hermes -p side 再登一次（若 auth 分 profile）"
+        "host.gateway_active": gw_hint,
+        "host.gateway_enabled": gw_hint,
+        "host.sleep": (
+            "Linux（需 sudo，先確認同意）：sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target\n"
+            "macOS：系統設定→電池／電源→防止自動進入睡眠（或 LaunchAgent 執行 caffeinate -s）\n"
+            "Windows／WSL（於 Windows 主機執行）：powercfg /change standby-timeout-ac 0 && powercfg /hibernate off\n"
+            "詳見 references/MANUAL_STEPS.md §8"
         ),
     }
 
@@ -2013,7 +2079,7 @@ def print_report(report: Report) -> None:
                 for line in hint.splitlines():
                     print(f"      → {line}")
             elif i.fixable:
-                print("      → 可跑：python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --yes")
+                print(f"      → 可跑：{script_invoke_cmd('apply --yes')}")
             else:
                 print("      → 見 references/MANUAL_STEPS.md")
         print()
@@ -2133,15 +2199,30 @@ def patch_config_baseline(home: Path, is_side: bool) -> list[str]:
         cfg["mcp_servers"] = mcp
     has_chrome = any("chrome" in str(k).lower() or "devtools" in str(k).lower() for k in mcp)
     if not has_chrome:
-        mcp["chrome-devtools"] = {
-            "command": "npx",
-            "args": [
-                CHROME_DEVTOOLS_MCP,
-                "--browserUrl",
-                "http://127.0.0.1:9222",
-            ],
-            "description": "Chrome CDP DevTools MCP (port 9222)",
-        }
+        if detect_os() == "windows":
+            mcp["chrome-devtools"] = {
+                "command": "cmd",
+                "args": [
+                    "/c",
+                    "npx",
+                    "-y",
+                    CHROME_DEVTOOLS_MCP,
+                    "--browserUrl",
+                    "http://127.0.0.1:9222",
+                ],
+                "description": "Chrome CDP DevTools MCP (port 9222)",
+            }
+        else:
+            mcp["chrome-devtools"] = {
+                "command": "npx",
+                "args": [
+                    "-y",
+                    CHROME_DEVTOOLS_MCP,
+                    "--browserUrl",
+                    "http://127.0.0.1:9222",
+                ],
+                "description": "Chrome CDP DevTools MCP (port 9222)",
+            }
         changed = True
         notes.append("mcp_servers += chrome-devtools → 9222")
 
@@ -2229,6 +2310,8 @@ def apply_linux_gateway_enable() -> list[str]:
         return ["隔離家目錄：略過本機閘道自啟（不啟用正式 hermes-gateway）"]
     if detect_os() != "linux":
         return ["非 Linux，略過 systemd"]
+    if not shutil.which("systemctl"):
+        return ["找不到 systemctl（例如無 systemd 之 WSL／容器），略過 systemd 自啟"]
     try:
         r = subprocess.run(
             ["systemctl", "--user", "enable", "--now", "hermes-gateway.service"],
@@ -2374,8 +2457,8 @@ def run_apply(yes: bool) -> None:
     print("  - fallback：開 https://openrouter.ai/apps/hermes-agent 抓前 10 → fallback_providers")
     print("  - 記憶外掛：hermes plugins install holographic --enable（catalog 外掛，不再是核心內建）")
     print("  - 自啟／禁休眠：MANUAL_STEPS.md（Linux/macOS/Windows 指令）")
-    print("  - CDP：固定 user-data-dir + --remote-debugging-port=9222（禁無痕）")
-    print("  - 做完再跑：python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py check")
+    print("  - CDP：固定 user-data-dir + --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222（禁無痕）")
+    print(f"  - 做完再跑：{script_invoke_cmd('check')}")
 
     print("\n=== apply 後重新 check ===\n")
     report = run_check()

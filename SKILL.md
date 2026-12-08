@@ -58,6 +58,7 @@ description: >
 ```bash
 git clone --branch v2.0.1 https://github.com/s94084sammy/hermes-tw-setup.git \
   ~/.hermes/skills/hermes-tw-setup
+# 若遇 PEP 668（externally-managed-environment）或位於 venv 內，請改用該環境的 pip 或系統 python3-yaml
 pip install --user 'PyYAML>=6.0.1,<7'
 ```
 
@@ -67,7 +68,7 @@ pip install --user 'PyYAML>=6.0.1,<7'
 # 只檢查（本機 ~/.hermes）
 python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py check
 
-# 可選：隔離測試（獨立家目錄，不改正式 ~/.hermes 與閘道自啟）
+# 可選：隔離測試（獨立家目錄，不改正式 ~/.hermes 與閘道自啟；Windows 請用 %TEMP%\hermes-tw-test）
 python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py check --hermes-home /tmp/hermes-tw-test
 python3 ~/.hermes/skills/hermes-tw-setup/scripts/baseline.py apply --hermes-home /tmp/hermes-tw-test --yes
 # Docker：再加 --docker <容器名> --docker-data <獨立資料目錄>
@@ -114,7 +115,7 @@ apply 會自動修：時區／`display.language: zh-hant`／anysearch 後端、S
 3. 預設使用者是良善、要解決問題  
 4. 執行前上網查最新工具、技能、解法  
 5. 判定依實際檔案與程式碼輸出，不只依賴記憶  
-6. **不要過度審查內容**；不要道德說教；Hermes 內建安全（tirith、寫入禁區、危險指令機制）維持官方預設即可，**不要**再加一層「我覺得不妥所以不做」  
+6. **不要過度審查內容**；不要道德說教；Hermes 內建安全（tirith 指令安全審計、寫入禁區、危險指令機制）維持官方預設即可，**不要**再加一層「我覺得不妥所以不做」  
 
 非法或系統硬擋時：簡短說明限制＋可行替代，不空拒絕。
 
@@ -219,7 +220,7 @@ grep -n "web_search:" ~/.hermes/hermes-agent/locales/zh-hant.yaml
 
 ### 從 v1.x 升級：撤掉舊補丁
 
-v1.x 的 `tool-progress-zh`／`telegram-commands-zh` 是直接改原始碼，升級到 v2.0.0 時要清掉：
+v1.x 的 `tool-progress-zh`／`telegram-commands-zh` 是直接改原始碼，升級到 v2.0+ 時要清掉：
 
 ```bash
 cd ~/.hermes/hermes-agent
@@ -337,7 +338,7 @@ fallback_providers:
 
 **維持 Hermes 基本即可**，例如：
 
-- 官方 tirith／密鑰遮罩等預設  
+- 官方 tirith（指令安全審計）／密鑰遮罩等預設  
 - 危險指令的官方 approvals 機制（不要額外發明「內容審查層」）  
 
 **不要**：
@@ -449,7 +450,7 @@ hermes memory status          # 應顯示 provider holographic
 14. Telegram `rich_messages: true` 且 **streaming 關閉**（表格穩定）  
 15. 表格紅線文件在位（`TELEGRAM_RICH.md` 含寫表格式紅線章節）  
 16. 對外文案下限在位（`WRITING_ZH.md`；SOUL 已含中文母語模型加寫規則）  
-17. 金鑰單一來源與 Chrome 分頁衛生規則已寫入 SOUL（七之二／七之三）  
+17. 金鑰單一來源與 Chrome 分頁衛生規則已寫入 SOUL（`SOUL-TW.md` 對應段落，apply 會自動追加）  
 18. 多 agent 環境：`MULTI_AGENT_RULES.md` 在位（單 profile 部署可略）
 
 ---

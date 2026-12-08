@@ -18,7 +18,7 @@ telegram:
 
 ---
 
-## 2. 基線完整設定（主副都要）
+## 2. 基線完整設定（若有副 profile 兩邊都要）
 
 ```yaml
 telegram:
@@ -30,7 +30,7 @@ streaming:
   enabled: false            # 總開關
 
 display:
-  language: zh-TW
+  language: zh-hant
   platforms:
     telegram:
       streaming: false      # gateway 以這個為準；關了才不會 progressive 拆表
@@ -61,7 +61,7 @@ Hermes v0.20+ 在 `streaming: true` 且 `rich_drafts: false` 時：
 | 層 | 看起來像 | 真相 |
 |----|----------|------|
 | config | rich_messages true | 只代表「允許 rich」 |
-| API／rich_sent_index | 有 message_id 紀錄 | **API 接受 ≠ 畫面是格子** |
+| API／送出紀錄（`rich_sent_index`） | 有 message_id 紀錄 | **API 接受 ≠ 畫面是格子** |
 | 使用者眼睛 | bullet／歪掉／像失敗 | progressive 路徑或 client |
 
 **基線做法：關 streaming → 一次 `sendRichMessage`，不走 interim 拆表。**
@@ -115,18 +115,18 @@ Hermes v0.20+ 在 `streaming: true` 且 `rich_drafts: false` 時：
 |----|------|
 | 未重啟 gateway | 改 yaml 仍走舊 adapter |
 | 缺 `\|---` | 不進 rich 表格路徑 |
-| 表前没空行 | Markdown 當段落延續 |
-| 排程／standalone | 部分路徑無 rich，只有 legacy |
+| 表前沒空行 | Markdown 當段落延續 |
+| 排程／獨立腳本（standalone） | 部分路徑無 rich，只有 legacy |
 | `rich_drafts: true` | Desktop 疊影風險 |
-| 舊 PTB 無 sendRichMessage | capability 失敗後可能 latch 關 rich |
-| 誤以為 TG 不能表 | 錯；是沒開 rich／開了 streaming／語法不合法 |
+| 舊版 `python-telegram-bot`（PTB）無 `sendRichMessage` | capability 失敗後可能鎖定降級（latch）關閉 rich |
+| 誤以為 Telegram 不能表格 | 錯；是沒開 rich／開了 streaming／語法不合法 |
 
 ---
 
 ## 7. Agent 檢查清單
 
-- [ ] 主副 `rich_messages: true`  
-- [ ] 主副 `display.platforms.telegram.streaming: false`（或 `streaming.enabled: false`）  
+- [ ] 主（與副，若有）`rich_messages: true`  
+- [ ] 主（與副，若有）`display.platforms.telegram.streaming: false`（或 `streaming.enabled: false`）  
 - [ ] `rich_drafts` 未開  
 - [ ] 已重啟 gateway  
 - [ ] 表前空行；每行以 `|` 開頭；有 `|---|`  

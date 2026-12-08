@@ -20,7 +20,8 @@ tags: [image, agnes, free, txt2img, img2img]
 ## 使用
 
 ```bash
-python3 ~/.hermes/skills/agnes-image-generation/scripts/generate.py "prompt" --size 1024x768 --outdir /tmp/agnes-output
+python3 ~/.hermes/skills/agnes-image-generation/scripts/generate.py "prompt" --size 1024x768
+# 預設輸出至系統暫存目錄下的 agnes-output，可用 --outdir 指定輸出資料夾
 # 或技能目錄下 generate.py／scripts/generate.py（以實際安裝為準）
 ```
 
