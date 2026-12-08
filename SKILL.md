@@ -56,7 +56,7 @@ description: >
 ### 安裝（公開倉庫）
 
 ```bash
-git clone --branch v2.0.0 https://github.com/s94084sammy/hermes-tw-setup.git \
+git clone --branch v2.0.1 https://github.com/s94084sammy/hermes-tw-setup.git \
   ~/.hermes/skills/hermes-tw-setup
 pip install --user 'PyYAML>=6.0.1,<7'
 ```

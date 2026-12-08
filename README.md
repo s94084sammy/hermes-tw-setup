@@ -6,7 +6,7 @@
 [![Release](https://img.shields.io/github/v/release/s94084sammy/hermes-tw-setup?label=release)](https://github.com/s94084sammy/hermes-tw-setup/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**目前最新發行：[`v2.0.0`](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.0)**  
+**目前最新發行：[`v2.0.1`](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.1)**  
 **對齊 Hermes Agent `v0.23.2`（2026.9.24）**
 
 ---
@@ -25,9 +25,9 @@
 
 ---
 
-## What's new in v2.0.0
+## What's new in v2.0.1
 
-v2.0.0 是一次架構級的清整，主因是 Hermes Agent 在 v0.20 到 v0.23 之間把三件原本要自己補的東西收進核心。
+v2.0.1 接續 v2.0.0 的架構清整。主因是 Hermes Agent 在 v0.20 到 v0.23 之間，把三件原本要自己補的東西收進核心。v2.0.1 另外做了對外公開前的隱私清整。
 
 - **繁中不再打補丁**：`locales/zh-hant.yaml` 已內建工具進度動詞、slash 指令描述與介面字串，`zh-TW` 會自動對到 `zh-hant`。原本改 `agent/display.py` 與 `hermes_cli/commands.py` 的兩個 bundled 補丁（`tool-progress-zh`、`telegram-commands-zh`）已刪除，改成只設 `display.language: zh-hant`。
 - **holographic 記憶改成 catalog 外掛**：上游把它搬出核心，`plugins/memory/holographic/` 已清空。`apply` 現在會先確認外掛在不在，不在就提示 `hermes plugins install holographic --enable`，不再直接寫 `memory.provider` 留一個裝不到的後端。
@@ -49,11 +49,11 @@ v2.0.0 是一次架構級的清整，主因是 Hermes Agent 在 v0.20 到 v0.23 
 
 ## Install
 
-建議鎖定 **Latest release**（目前 `v2.0.0`）。下面網址若是個人帳號路徑，請換成你自己的 fork 或上游轉移後的位址：
+建議鎖定 **Latest release**（目前 `v2.0.1`）。下面網址若是個人帳號路徑，請換成你自己的 fork 或上游轉移後的位址：
 
 ```bash
 # 新裝：釘最新發行 tag
-git clone --branch v2.0.0 \
+git clone --branch v2.0.1 \
   https://github.com/s94084sammy/hermes-tw-setup.git \
   ~/.hermes/skills/hermes-tw-setup
 
@@ -65,7 +65,7 @@ pip install --user 'PyYAML>=6.0.1,<7'
 ```bash
 cd ~/.hermes/skills/hermes-tw-setup
 git fetch --tags
-git checkout v2.0.0
+git checkout v2.0.1
 ```
 
 如果要從 v1.x 上來，先跑一次 `check`：舊版留下的 `bundled/tool-progress-zh`、`bundled/telegram-commands-zh` 補丁要從 deployment 端撤掉，否則會與原生 locale 疊在一起。撤法見 `references/MANUAL_STEPS.md` 的「從 v1.x 升級」。
@@ -240,7 +240,7 @@ README.md
 
 表格紅線細節、視覺 QA 檔位紅線、對外中文文案下限（`WRITING_ZH.md`）、多 agent 共同規則（`MULTI_AGENT_RULES.md`）、金鑰與通道管理、Chrome 分頁衛生、工具回報 ≠ 事實驗證原則。可先在測試目錄套用；預裝來源鎖定版本。
 
-### [v2.0.0](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.0) — 2026-12-08（**Latest**）
+### [v2.0.1](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.1) — 2026-12-08（**Latest**）
 
 對齊 Hermes v0.23.2。移除 `tool-progress-zh` 與 `telegram-commands-zh` 兩個原始碼補丁，改走原生 `zh-hant` locale；holographic 記憶改從 catalog 裝；AnySearch 改 MCP 檢查；`side` 副 profile 改選配；新增版本閘門；釘版翻新（chrome-devtools-mcp 1.15.0、Superpowers v7.0.2、anthropics/skills c82f95bc9d46）。
 
