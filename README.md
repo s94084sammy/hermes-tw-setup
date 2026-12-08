@@ -6,7 +6,7 @@
 [![Release](https://img.shields.io/github/v/release/s94084sammy/hermes-tw-setup?label=release)](https://github.com/s94084sammy/hermes-tw-setup/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**目前最新發行：[`v2.0.3`](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.3)**  
+**目前最新發行：[`v2.0.4`](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.4)**  
 **對齊 Hermes Agent `v0.23.2`**
 
 ---
@@ -53,11 +53,11 @@ v2.0.1 是架構清整：Hermes Agent 在 v0.20 到 v0.23 之間把繁中 locale
 
 ## Install
 
-建議鎖定 **Latest release**（目前 `v2.0.3`）。
+建議鎖定 **Latest release**（目前 `v2.0.4`）。
 
 ```bash
 # 新裝：釘最新發行 tag
-git clone --branch v2.0.3 \
+git clone --branch v2.0.4 \
   https://github.com/s94084sammy/hermes-tw-setup.git \
   ~/.hermes/skills/hermes-tw-setup
 
@@ -71,7 +71,7 @@ pip install --user 'PyYAML>=6.0.1,<7'
 ```bash
 cd ~/.hermes/skills/hermes-tw-setup
 git fetch --tags
-git checkout v2.0.3
+git checkout v2.0.4
 ```
 
 追 main 開發頭也可，但正式部署仍建議用 [Releases](https://github.com/s94084sammy/hermes-tw-setup/releases) 的 **Latest**。
@@ -229,7 +229,11 @@ README.md
 
 公開倉庫自 v2.0.1 起建立發行記錄，先前的內部版本不列入。
 
-### [v2.0.3](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.3) — 2026-12-08（**Latest**）
+### [v2.0.4](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.4) — 2026-12-08（**Latest**）
+
+README 全面對齊程式行為：版本號統一、What is new 更新、移除 v1 內部演進紀錄、行為準則標為選配、補上 `--with-voice` 用法。
+
+### [v2.0.3](https://github.com/s94084sammy/hermes-tw-setup/releases/tag/v2.0.4) — 2026-12-08
 
 語音改 `--with-voice` 選配；三份行為準則標為選配；生圖範例改通用；holographic 加版本比對；Agnes 金鑰不再綁 `sk-` 前綴。
 

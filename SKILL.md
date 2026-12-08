@@ -56,7 +56,7 @@ description: >
 ### 安裝（公開倉庫）
 
 ```bash
-git clone --branch v2.0.3 https://github.com/s94084sammy/hermes-tw-setup.git \
+git clone --branch v2.0.4 https://github.com/s94084sammy/hermes-tw-setup.git \
   ~/.hermes/skills/hermes-tw-setup
 # 若遇 PEP 668（externally-managed-environment）或位於 venv 內，請改用該環境的 pip 或系統 python3-yaml
 pip install --user 'PyYAML>=6.0.1,<7'
